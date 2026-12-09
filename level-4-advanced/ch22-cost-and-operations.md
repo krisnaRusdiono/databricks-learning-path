@@ -18,7 +18,7 @@
 | Storage | Your cloud provider (or bundled for default storage) | Data size, old versions kept, small files |
 | Network | Your cloud provider | Data leaving a region, NAT gateways |
 
-Rough DBU price order, cheapest to most expensive per DBU (exact prices vary by cloud, region, and contract): **job compute < SQL warehouses < all-purpose compute**. Serverless prices include the VM cost.
+Per DBU, **job compute is much cheaper than all-purpose compute** for the same work. SQL warehouse rates depend on the tier (classic, pro, serverless), and serverless rates include the VM cost, so compare **total** cost, not the DBU rate alone. Exact prices vary by cloud, region, and contract.
 
 ## 22.2 Billing queries on system tables
 

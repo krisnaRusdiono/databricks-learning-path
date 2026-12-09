@@ -9,6 +9,8 @@
 
 Thirty scenario questions covering Chapters 16 to 23. Time yourself: about **60 minutes**. The real Professional exam is longer (check the current exam guide for the exact count and duration), but the style is similar: realistic situations, several plausible answers, one best answer.
 
+## Part A: Spark performance and Delta internals
+
 **Q P1.** A join stage has a median task time of 4 seconds and a maximum of 22 minutes. Shuffle read is 60 MB for most tasks and 41 GB for one. AQE is on. What is the best first step? \[Ch 16\]
 
 - A) Double the number of workers
@@ -90,6 +92,8 @@ Thirty scenario questions covering Chapters 16 to 23. Time yourself: about **60 
 
 **Answer: B.** Shallow clones reference the source files. Do not vacuum the source while the clone is in use.
 
+## Part B: Advanced Structured Streaming
+
 **Q P10.** A streaming aggregation `groupBy(window('ts', '5 minutes'), 'device')` has no watermark. After weeks, the stream slows down and runs out of memory. Why? \[Ch 18\]
 
 - A) Too many shuffle partitions
@@ -144,6 +148,8 @@ Thirty scenario questions covering Chapters 16 to 23. Time yourself: about **60 
 
 **Answer: A.** Without a time bound, Spark can never decide that an impression is unmatched.
 
+## Part C: Data modeling and pipeline patterns
+
 **Q P16.** A hand-written SCD Type 2 MERGE must close the current row and insert a new version for each changed customer in one statement. What is the standard technique? \[Ch 19\]
 
 - A) Two separate MERGE statements without a transaction
@@ -179,6 +185,8 @@ Thirty scenario questions covering Chapters 16 to 23. Time yourself: about **60 
 - D) `TRUNCATE TABLE`
 
 **Answer: B.**
+
+## Part D: Production engineering and governance
 
 **Q P20.** Your Silver logic lives in a 400-line notebook full of `display()` and `dbutils` calls. You want unit tests in CI. What is the best first refactor? \[Ch 20\]
 
@@ -242,6 +250,8 @@ Thirty scenario questions covering Chapters 16 to 23. Time yourself: about **60 
 - D) The Spark UI
 
 **Answer: B.**
+
+## Part E: Cost, operations, and architecture
 
 **Q P27.** Monthly spend jumped 40%. Which approach finds the cause fastest? \[Ch 22\]
 

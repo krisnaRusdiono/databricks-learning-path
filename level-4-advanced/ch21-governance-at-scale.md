@@ -119,6 +119,21 @@ Column names in system tables change from time to time. Run `DESCRIBE system.acc
 | Discovery | `BROWSE` on all prod catalogs for everyone, so people can find data and request access |
 | Audit | Weekly query on `system.access.audit` for `prod_hr` access |
 
+## 21.9 Level up: governed tags and protecting PII
+
+**Governed tags** are account-level tag definitions: an admin fixes the allowed **keys and values** (for example `pii` with values `email`, `phone`, `national_id`) and who may assign them. ABAC policies (21.4) match on governed tags, so a typo like `PII=Email` cannot silently escape a policy. Tags and comments are inherited for discovery, and privileges granted on a catalog flow down to its schemas and tables.
+
+**Ways to protect personal data:**
+
+| Technique | What it does | Reversible? | Example |
+| --- | --- | --- | --- |
+| Hashing (with a secret salt) | Replaces a value with a fixed-length digest; joins still work | No | `sha2(concat(email, '<salt from a secret>'), 256)` |
+| Tokenization | Replaces a value with a random token; a locked-down table maps tokens back | Yes, for whoever can read the map | `cust_8f3a…` |
+| Generalization | Makes values less precise | No | Age 37 → `30-39`; postcode `40115` → `401**` |
+| Masking | Hides the value at query time for some users | Data unchanged | Column mask or ABAC policy |
+
+Hashing and tokenization are **pseudonymization**: the data is still personal data if it can be linked back. For deletion requests, `DELETE` the rows, then `VACUUM` after the retention period so the old files are really gone (see Ch 17.7).
+
 ## Takeaway notes: Chapter 21
 
 - Choose a catalog layout by environment and domain, with group owners.

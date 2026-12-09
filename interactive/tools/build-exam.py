@@ -1,70 +1,82 @@
 #!/usr/bin/env python3
-"""Build interactive/lessons/exam-associate.js from exams/associate-question-bank.md.
+"""Build the practice-exam lessons in interactive/lessons/ from the Markdown banks in exams/.
 
-The Markdown bank is the source of truth. Rerun this after editing it:
+The Markdown banks are the source of truth. Rerun this after editing one:
     python3 interactive/tools/build-exam.py
-Each "## Part X: ..." heading becomes one mission; each **Qn.** becomes a question.
+Each "## Part X: ..." heading becomes one mission; each **Qn.** (or **Q Pn.**) becomes a question.
 """
 import html, json, re, sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
-SRC = ROOT / 'exams/associate-question-bank.md'
-OUT = ROOT / 'interactive/lessons/exam-associate.js'
+
+EXAMS = [
+    {'id': 'exam-associate', 'src': 'exams/associate-question-bank.md',
+     'title': 'Associate question bank ({total} questions)', 'time': 'about 2 hours',
+     'retry': 'Retake with "Reset lesson" after a few days; aim to explain why each wrong option is wrong.'},
+    {'id': 'exam-professional', 'src': 'exams/professional-practice-exam.md',
+     'title': 'Professional practice exam ({total} questions)', 'time': 'about 60 minutes',
+     'retry': 'Redo the Level-up examples of the chapters you missed, then retake with "Reset lesson" after a few days.'},
+]
 
 
 def inline(md):
-    """Escape HTML, then turn `code` into <code>code</code> and *x* into <i>x</i>."""
+    """Escape HTML, then turn `code` into <code>code</code>, **x** into <b>x</b> and *x* into <i>x</i>."""
     t = html.escape(md.strip(), quote=False)
     t = re.sub(r'`([^`]+)`', r'<code>\1</code>', t)
+    t = re.sub(r'\*\*([^*]+)\*\*', r'<b>\1</b>', t)
     t = re.sub(r'(?<![\w*])\*([^*]+)\*(?!\w)', r'<i>\1</i>', t)
     return t.replace('\\[', '[').replace('\\]', ']')
 
 
-def parse(text):
+def parse(text, src):
     missions, total = [], 0
     for part in re.split(r'^## (?=Part )', text, flags=re.M)[1:]:
         head, body = part.split('\n', 1)
         items = []
-        for block in re.split(r'^(?=\*\*Q\d+\.\*\*)', body, flags=re.M)[1:]:
-            m = re.match(r'\*\*Q(\d+)\.\*\* (.+?) \\\[(.+?)\\\]\s*$', block.split('\n', 1)[0])
+        for block in re.split(r'^(?=\*\*Q ?P?\d+\.\*\*)', body, flags=re.M)[1:]:
+            m = re.match(r'\*\*(Q ?P?\d+)\.\*\* (.+?) \\\[(.+?)\\\]\s*$', block.split('\n', 1)[0])
             if not m:
-                sys.exit(f'Cannot read question line: {block[:80]!r}')
+                sys.exit(f'{src}: cannot read question line: {block[:80]!r}')
             num, q, ref = m.groups()
             opts = re.findall(r'^- ([A-Z])\) (.+)$', block, flags=re.M)
             ans = re.search(r'^\*\*Answer: ([A-Z])\.\*\*(.*)$', block, flags=re.M)
             letters = [l for l, _ in opts]
             if not opts or not ans or ans.group(1) not in letters or letters != [chr(65 + i) for i in range(len(letters))]:
-                sys.exit(f'Q{num}: options or answer malformed')
+                sys.exit(f'{src} {num}: options or answer malformed')
             why = inline(ans.group(2)) if ans.group(2).strip() else ''
-            items.append({'q': f'<b>Q{num}.</b> {inline(q)}', 'o': [inline(o) for _, o in opts],
+            items.append({'q': f'<b>{num}.</b> {inline(q)}', 'o': [inline(o) for _, o in opts],
                           'a': letters.index(ans.group(1)),
                           'why': (why + ' ' if why else '') + f'Review: {ref}.'})
         if items:
-            title = head.strip()
-            missions.append({'type': 'mcq', 'title': title, 'hint': f'{len(items)} questions. Decide before you click; each answer locks.', 'items': items})
+            missions.append({'type': 'mcq', 'title': head.strip(),
+                             'hint': f'{len(items)} questions. Decide before you click; each answer locks.', 'items': items})
             total += len(items)
+    if not missions:
+        sys.exit(f'{src}: no "## Part ..." sections with questions found')
     return missions, total
 
 
-def main():
-    text = SRC.read_text()
-    missions, total = parse(text)
+def build(exam):
+    src, out = ROOT / exam['src'], ROOT / f"interactive/lessons/{exam['id']}.js"
+    text = src.read_text()
+    missions, total = parse(text, exam['src'])
     guide = re.search(r'^\*\*Scoring guide[^*]*\*\*(.*)$', text, flags=re.M)
     lesson = {
-        'id': 'exam-associate',
-        'title': f'Associate question bank ({total} questions)',
+        'id': exam['id'],
+        'title': exam['title'].format(total=total),
         'intro': ('Exam-style practice: your own questions, not real exam questions. Take it like the real thing: '
-                  'no notes, about 2 hours, answer every question before reading the explanation. '
+                  f"no notes, {exam['time']}, answer every question before reading the explanation. "
                   'Use "Copy scores for Claude" afterwards to review your misses together.'),
         'missions': missions,
         'summary': ('<h3>Scoring</h3><p>' + inline(guide.group(1) if guide else '') + '</p>'
                     '<h3>After the attempt</h3><p>For every miss, reread the chapter section named under "Review". '
-                    'Retake with "Reset lesson" after a few days; aim to explain why each wrong option is wrong.</p>'),
+                    + exam['retry'] + '</p>'),
     }
-    OUT.write_text('// GENERATED by interactive/tools/build-exam.py from exams/associate-question-bank.md. Do not edit by hand.\n'
+    out.write_text(f"// GENERATED by interactive/tools/build-exam.py from {exam['src']}. Do not edit by hand.\n"
                    'LESSONS.push(' + json.dumps(lesson, indent=1, ensure_ascii=False) + ');\n')
-    print(f'{OUT.relative_to(ROOT)}: {len(missions)} parts, {total} questions')
+    print(f'{out.relative_to(ROOT)}: {len(missions)} parts, {total} questions')
 
 
-main()
+for e in EXAMS:
+    build(e)

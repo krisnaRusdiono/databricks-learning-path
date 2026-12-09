@@ -95,3 +95,5 @@ code{font:.92em ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhe
 .welcome input:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
 .hello{font-weight:600;margin-bottom:6px}
 button.link{margin-left:.3em;min-height:0;padding:0;border:0;background:none;text-decoration:underline;font:inherit;display:inline}
+.disclaimer{color:var(--muted);font-size:13px;line-height:1.5}
+.disclaimer p{max-width:90ch}

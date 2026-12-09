@@ -40,15 +40,15 @@ Any mission can have `explain` (HTML shown when it is done). The lesson's `summa
 
 Lesson files are loaded as scripts rather than fetched as JSON, because browsers block `fetch()` from `file://` pages.
 
-## The practice exam
+## The practice exams
 
-`lessons/exam-associate.js` is generated from `../exams/associate-question-bank.md`; do not edit it by hand. After changing the bank, run:
+`lessons/exam-associate.js` and `lessons/exam-professional.js` are generated from `../exams/associate-question-bank.md` and `../exams/professional-practice-exam.md`; do not edit them by hand. After changing a bank, run:
 
 ```
 python3 interactive/tools/build-exam.py
 ```
 
-Each `## Part ...` heading becomes a mission and each `**Qn.**` a question. The script stops with a message if a question's options or answer line are malformed.
+Each `## Part ...` heading becomes a mission and each `**Qn.**` (or `**Q Pn.**`) a question. The script stops with a message if a question's options or answer line are malformed.
 
 ## Hosting
 

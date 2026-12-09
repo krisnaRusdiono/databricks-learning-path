@@ -7,7 +7,7 @@
 > **You will be able to:**
 > - Structure code as a testable package
 > - Unit-test transformations with pytest
-> - Ship with Asset Bundles and CI/CD
+> - Ship with Declarative Automation Bundles and CI/CD
 
 ## 20.1 From notebook to project
 
@@ -93,7 +93,9 @@ def test_clean_orders_drops_nulls_and_duplicates(spark):
 
 Many unit tests, fewer integration tests, and quality checks on every production run.
 
-## 20.4 Asset Bundles in depth
+## 20.4 Declarative Automation Bundles in depth
+
+Databricks Asset Bundles were renamed **Declarative Automation Bundles** in March 2026. Nothing else changed: still DABs, `databricks.yml`, and `databricks bundle` commands.
 
 | Concept | What it is |
 | --- | --- |
@@ -215,12 +217,29 @@ if lag_hours is None or lag_hours > 6:
 
 **Bundles vs Terraform:** bundles are for **project resources** (jobs, pipelines, the code they run). Terraform is for **platform infrastructure** (workspaces, network, metastore, account-level groups). Many teams use both.
 
+## 20.9 Level up: 2026 Professional exam additions
+
+**More testing tools.** `assertSchemaEqual` checks only the schema (column names, types, nullability), which is useful when a test cares about the contract, not the rows. `DataFrame.transform` chains your pure functions so the pipeline reads top to bottom and each step stays testable on its own:
+
+```
+from pyspark.testing import assertSchemaEqual
+
+result = raw.transform(clean_orders).transform(daily_revenue)
+assertSchemaEqual(result.schema, expected_schema)
+```
+
+**Dependencies on serverless.** Serverless notebooks, jobs and pipelines have no cluster libraries. Declare packages in the task's **environment** (in the bundle: an `environments` entry with `dependencies`, then `environment_key` on the task), and pin versions (`pandas==2.2.3`). If a package conflicts with one the runtime already ships, pin a compatible version instead of the latest.
+
+**Serverless performance mode.** Serverless jobs and pipelines can run **performance optimized** (fast startup and execution, costs more) or in **standard** mode (cheaper, may take longer to start). Use standard for scheduled batch work with slack in its deadline, and performance optimized when latency matters.
+
+**Repair runs.** When one task of a job fails, repair the run: only the failed task and its dependants rerun, and you can override parameters for the repair (Ch 10).
+
 ## Takeaway notes: Chapter 20
 
 - Logic in pure DataFrame functions; I/O in thin entry points.
 - Test with pytest and `assertDataFrameEqual`, using local Spark or Databricks Connect.
 - Test pyramid: many unit tests, some integration tests, quality checks on every run.
-- Bundles define resources, variables, and targets; dev mode prefixes names and pauses schedules.
+- Declarative Automation Bundles (formerly Asset Bundles) define resources, variables, and targets; dev mode prefixes names and pauses schedules.
 - CI/CD: test on pull request, deploy to staging on merge, approve, deploy to prod with a service principal.
 - Isolate environments with separate catalogs, usually also separate workspaces.
 - Monitor runs, quality, freshness, cost, and audit logs.

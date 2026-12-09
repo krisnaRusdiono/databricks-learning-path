@@ -82,6 +82,26 @@ checked = bronze.withColumn("is_valid", F.expr(all_ok))
 checked.filter("is_valid").drop("is_valid").write.mode("append").saveAsTable("sales.silver.orders")
 checked.filter("NOT is_valid OR is_valid IS NULL").write.mode("append").saveAsTable("sales.quarantine.orders")</code></pre>`},
 
+    {type: 'mcq', title: 'VARIANT and metric views', hint: 'Semi-structured data and shared business metrics.',
+     items: [
+      {q: 'Turn a JSON string column into VARIANT.', o: ['from_json with a schema', 'parse_json(raw_json)', 'CAST AS STRUCT', 'to_json'], a: 1, why: 'No schema needed up front.'},
+      {q: 'Read the amount as a decimal from a VARIANT column.', o: ["variant_get(payload, '$.amount', 'DECIMAL(10,2)') or payload:amount::DECIMAL(10,2)", 'payload.amount', 'get_json_object only', 'explode(payload)'], a: 0, why: 'Function form or path syntax with a cast.'},
+      {q: 'Some rows have a coupon field of the wrong type. Return NULL instead of failing.', o: ['variant_get', 'try_variant_get', 'COALESCE', 'A watermark'], a: 1, why: 'The try_ version is forgiving.'},
+      {q: 'Every dashboard computes revenue differently. Define it once in Unity Catalog.', o: ['A temp view per dashboard', 'A metric view (dimensions and measures in YAML)', 'A comment', 'A materialized view per team'], a: 1, why: 'Queried with MEASURE(revenue), aggregated correctly for any grouping.'},
+      {q: 'How do you query a measure from a metric view?', o: ['SELECT revenue', 'SELECT MEASURE(revenue) … GROUP BY ALL', 'CALL revenue()', 'DESCRIBE revenue'], a: 1, why: 'MEASURE() tells the engine to apply the defined aggregation.'}],
+     explain: `<pre><code>CREATE VIEW sales.gold.sales_metrics
+WITH METRICS LANGUAGE YAML AS $$
+version: 1.1
+source: sales.gold.fact_sales
+dimensions:
+  - name: order_month
+    expr: date_trunc('MONTH', order_date)
+measures:
+  - name: revenue
+    expr: SUM(amount)
+$$;
+SELECT order_month, MEASURE(revenue) FROM sales.gold.sales_metrics GROUP BY ALL;</code></pre>`},
+
     {type: 'check', title: 'Do it for real', hint: 'Build a slowly changing dimension in Free Edition.',
      tasks: [
       {title: 'Create the dimension with an identity key', how: '<pre><code>%sql\nCREATE OR REPLACE TABLE workspace.default.dim_customer (\n  customer_sk BIGINT GENERATED ALWAYS AS IDENTITY,\n  customer_id STRING NOT NULL, city STRING,\n  valid_from TIMESTAMP, valid_to TIMESTAMP, is_current BOOLEAN);\nINSERT INTO workspace.default.dim_customer (customer_id, city, valid_from, valid_to, is_current)\nVALUES (\'C-1\', \'Jakarta\', TIMESTAMP\'2026-01-01\', NULL, true),\n       (\'C-2\', \'Bali\',    TIMESTAMP\'2026-01-01\', NULL, true);</code></pre>'},

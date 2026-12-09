@@ -163,6 +163,46 @@ In declarative pipelines, the same idea uses one expectation that flags rows, th
 | Speed for dashboards | Recomputed each time | Precomputed |
 | Choose when | Light logic, small data | Heavy joins or aggregations, many readers |
 
+## 19.8 Level up: semi-structured data and metric views
+
+**VARIANT** stores JSON-like data efficiently without a fixed schema, and is faster to query than JSON strings.
+
+```
+CREATE TABLE sales.bronze.events AS
+SELECT parse_json(raw_json) AS payload FROM sales.landing.raw_events;
+
+SELECT payload:customer.id::STRING                    AS customer_id,   -- path syntax with a cast
+       variant_get(payload, '$.amount', 'DECIMAL(10,2)') AS amount,       -- function form
+       try_variant_get(payload, '$.coupon', 'STRING')  AS coupon         -- NULL instead of an error
+FROM sales.bronze.events;
+```
+
+Use VARIANT in Bronze or Silver when the shape changes often; extract typed columns into Silver once fields are stable.
+
+**Unity Catalog metric views** define business metrics once (dimensions and measures in YAML), so every dashboard and Genie space computes "revenue" the same way:
+
+```
+CREATE VIEW sales.gold.sales_metrics
+WITH METRICS LANGUAGE YAML AS $$
+version: 1.1          # check the docs for the current spec version
+source: sales.gold.fact_sales
+dimensions:
+  - name: order_month
+    expr: date_trunc('MONTH', order_date)
+measures:
+  - name: revenue
+    expr: SUM(amount)
+  - name: orders
+    expr: COUNT(DISTINCT order_id)
+$$;
+
+SELECT order_month, MEASURE(revenue), MEASURE(orders)
+FROM sales.gold.sales_metrics
+GROUP BY ALL;
+```
+
+A metric view sits on top of a star schema or a wide table; measures are aggregated correctly whatever dimensions the query groups by.
+
 ## Takeaway notes: Chapter 19
 
 - Silver is for clean, conformed entities; Gold is for consumption (star schemas, wide tables).
