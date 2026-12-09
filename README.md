@@ -112,3 +112,7 @@ Chapter numbers (ch01 to ch26) are kept from the original guide, so a note like 
 - **Author:** Krisna ([github.com/krisnarusdionodev](https://github.com/krisnarusdionodev)), who planned, reviewed and published this course.
 - **Writing help:** drafted and fact-checked with Claude (Anthropic), then reviewed by the author.
 - **Sources:** every source used to write and check the content is listed in [reference/resources.md](reference/resources.md#sources-used-for-this-guide).
+
+## Contributing and license
+
+Corrections and updates are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). The learning content is licensed under [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) and the code under MIT; details in [LICENSE](LICENSE).
