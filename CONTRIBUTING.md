@@ -2,6 +2,8 @@
 
 Thanks for helping keep this course accurate. Databricks renames products and updates its exam guides often, so corrections are the most valuable contribution.
 
+Send issues and pull requests to this repository. The live site at https://databricks-learning-path.vercel.app is deployed from a copy on the author's personal account ([krisnaRusdiono/databricks-learning-path](https://github.com/krisnaRusdiono/databricks-learning-path)) that is updated from here, so changes reach the site after they are merged here and the copy is synced.
+
 ## Good contributions
 
 - **Fix something out of date:** a renamed product, a changed default, a removed feature. Link the official documentation or release note that shows the change.

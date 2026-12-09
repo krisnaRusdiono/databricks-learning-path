@@ -2,6 +2,12 @@
 
 > **Disclaimer:** This is an independent, unofficial study guide. It is not affiliated with, endorsed by, or sponsored by Databricks, Inc. Databricks and related product names are trademarks of their respective owners. The practice questions are original and are not real exam questions. Databricks renames products and updates its exam guides often: this content was last checked in December 2026. Always confirm against the official exam guide and documentation before you book an exam.
 
+## Live app
+
+The interactive app is live at **https://databricks-learning-path.vercel.app**. It is served by Vercel from [krisnaRusdiono/databricks-learning-path](https://github.com/krisnaRusdiono/databricks-learning-path), a copy on the author's personal account that exists only to deploy the site. This repository is the source: open issues and pull requests here, not on the copy.
+
+## The guide
+
 This folder is the guide split into modules. Work through it top to bottom, and tick off each module in [PROGRESS.md](PROGRESS.md).
 
 ## How the path works

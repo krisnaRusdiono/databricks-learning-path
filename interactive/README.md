@@ -58,6 +58,8 @@ Each `## Part ...` heading becomes a mission and each `**Qn.**` (or `**Q Pn.**`)
 
 ## Hosting
 
+The live site, https://databricks-learning-path.vercel.app, is deployed by Vercel from [krisnaRusdiono/databricks-learning-path](https://github.com/krisnaRusdiono/databricks-learning-path), a copy of this repository on the author's personal account used only for hosting. To publish changes, push them to that copy as well.
+
 The repo root `vercel.json` serves this folder as a static site (no build step), so importing the repo into Vercel needs no settings. Only `interactive/` is published; the markdown study notes stay in the repo.
 
 **Offline and updates.** After the first visit over http(s), the service worker caches the page and every file `index.html` references, so new lessons need no extra step: add the `<script>` tag as usual. Visitors get changed files on their next visit after the change is deployed. Change `CACHE` in `sw.js` only when the service worker's own logic changes. Opening `index.html` straight from disk still works, without offline or install (browsers allow service workers only over http(s)).
