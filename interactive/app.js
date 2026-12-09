@@ -8,7 +8,7 @@ const byId = Object.fromEntries(LESSONS.map(l => [l.id, l]));
 const app = $('app');
 
 // ---------- storage ----------
-const blank = () => ({v: 1, lessons: {}});
+const blank = () => ({v: 1, name: '', lessons: {}});
 let S = blank();
 try { S = clean(JSON.parse(localStorage.getItem(KEY) || 'null')) || blank(); } catch (e) {}
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
@@ -18,6 +18,7 @@ const ms = (lid, i) => ((S.lessons[lid] ??= {})[i] ??= {});
 function clean(raw) {
   if (!raw || typeof raw !== 'object' || typeof raw.lessons !== 'object') return null;
   const out = blank();
+  if (typeof raw.name === 'string') out.name = raw.name.trim().slice(0, 40);
   const int = x => Number.isInteger(x) && x >= 0;
   for (const L of LESSONS) {
     const src = raw.lessons[L.id]; if (!src || typeof src !== 'object') continue;
@@ -34,6 +35,27 @@ function clean(raw) {
     });
   }
   return out;
+}
+
+const html = t => t.replace(/[&<>"']/g, c => `&#${c.charCodeAt(0)};`);
+
+// ---------- name ----------
+function renderWelcome() {
+  document.title = 'Databricks Learning Path';
+  app.innerHTML = `
+  <main class="band"><div class="wrap"><form class="panel welcome" id="who">
+    <h1>Databricks learning path</h1>
+    <p class="lede">Climb from SQL basics to Data Engineer Professional. Your progress saves in this browser as you go.</p>
+    <label for="nm">What should we call you?</label>
+    <div class="row"><input id="nm" name="nm" maxlength="40" autocomplete="given-name" required value="${html(S.name)}">
+      <button class="pri">Start</button></div>
+  </form></div></main>`;
+  $('nm').focus();
+  $('who').onsubmit = e => {
+    e.preventDefault();
+    const n = $('nm').value.trim(); if (!n) return;
+    S.name = n.slice(0, 40); save(); route();
+  };
 }
 
 // ---------- scoring ----------
@@ -92,7 +114,8 @@ function renderHub() {
   app.innerHTML = `
   <header class="band"><div class="wrap top">
     <div><h1>Databricks learning path</h1>
-      <p class="lede">Climb from SQL basics to Data Engineer Professional. Each lesson is a set of missions; your progress saves in this browser. Export it to keep a backup or move to another computer.</p></div>
+      <p class="hello">Hi, ${html(S.name)} · <button class="link" id="rename">Change name</button></p>
+      <p class="lede">Climb from SQL basics to Data Engineer Professional. Each lesson is a set of missions; your progress saves in this browser automatically.</p></div>
     <div class="xp"><div><b>${fin}</b> / ${avail.length} lessons finished</div><div class="bar"><i style="width:${avail.length ? fin / avail.length * 100 : 0}%"></i></div>
       <p class="msg">${all.length - avail.length} more lessons on the map are not built yet.</p></div>
   </div></header>
@@ -137,11 +160,12 @@ function renderHub() {
 function tools(L) {
   return `<section class="foot" style="margin-top:28px">
     <h2>${L ? 'Your score card' : 'Your progress file'}</h2>
-    <p id="sum">${L ? report(L).replace(/\n/g, '<br>') : 'Progress is stored in this browser only. Export a file to back it up, or import one on another computer or browser.'}</p>
+    <p id="sum">${L ? report(L).replace(/\n/g, '<br>') : 'Progress saves automatically in this browser. Export a file only to back it up or to carry it to another computer or browser, then import it there.'}</p>
     <div class="row">
       ${L ? '<button id="copy">Copy scores for Claude</button><button id="resetL">Reset this lesson</button>' : ''}
       <button id="exp">Export progress</button>
       <label class="btn">Import progress<input type="file" id="imp" accept=".json,application/json"></label>
+      ${L ? '' : '<button id="resetAll">Reset all progress</button>'}
       <span class="msg" id="tmsg" aria-live="polite"></span></div></section>`;
 }
 
@@ -283,6 +307,11 @@ async function copy(t) {
 }
 const msg = t => { const m = $('tmsg'); if (m) m.textContent = t; };
 document.addEventListener('click', e => {
+  if (e.target.id === 'rename') { renderWelcome(); return; }
+  if (e.target.id === 'resetAll') {
+    if (!confirm('Erase progress in every lesson? Your name stays. Export first if you want a backup.')) return;
+    S.lessons = {}; save(); route(); msg('All progress reset.'); return;
+  }
   if (e.target.id !== 'exp') return;
   const t = new Date(), day = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
   const a = document.createElement('a');
@@ -296,7 +325,7 @@ document.addEventListener('change', async e => {
   try {
     const data = clean(JSON.parse(await e.target.files[0].text()));
     if (!data) throw 0;
-    S = data; save(); route(); msg('Progress imported.');
+    data.name ||= S.name; S = data; save(); route(); msg('Progress imported.');
   } catch (err) { msg('That file is not a progress export.'); }
 });
 
@@ -304,7 +333,7 @@ document.addEventListener('change', async e => {
 function route() {
   const id = decodeURIComponent(location.hash.slice(1));
   app.onclick = null;
-  if (byId[id]) renderLesson(byId[id]); else renderHub();
+  if (!S.name) renderWelcome(); else if (byId[id]) renderLesson(byId[id]); else renderHub();
   window.scrollTo(0, 0);
 }
 addEventListener('hashchange', route);

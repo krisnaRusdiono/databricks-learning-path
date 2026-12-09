@@ -89,3 +89,9 @@ code{font:.92em ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhe
 @media(max-width:720px){.top{grid-template-columns:minmax(0,1fr)}.fig{min-height:300px}}
 @media(max-width:480px){.opts{grid-template-columns:minmax(0,1fr)}}
 @media(prefers-reduced-motion:reduce){.bar i{transition:none}}
+.welcome{max-width:560px;margin:8vh auto 0}
+.welcome label{display:block;font-weight:600;margin-top:18px}
+.welcome input{font:16px Overpass,sans-serif;min-height:44px;padding:8px 12px;border-radius:10px;border:1.5px solid var(--ink);background:var(--land);color:var(--ink);flex:1}
+.welcome input:focus-visible{outline:3px solid var(--mag);outline-offset:2px}
+.hello{font-weight:600;margin-bottom:6px}
+button.link{margin-left:.3em;min-height:0;padding:0;border:0;background:none;text-decoration:underline;font:inherit;display:inline}

@@ -5,7 +5,8 @@ A small offline app for this learning path. No install, no server: open `index.h
 - **Course map:** all levels and lessons; camps on the map fill in as you finish lessons.
 - **Lessons:** missions (explore, multiple choice, trap-or-truth, put-in-order). Each mission shows an explanation when you finish it, and the full module recap unlocks when every mission is done.
 - **Definitions:** hover or tap any dotted-underlined term. They are hidden inside unanswered questions so they cannot give the answer away.
-- **Progress:** saved automatically in this browser (localStorage). Use **Export progress** to save a `.json` backup, and **Import progress** to restore it on another computer or browser.
+- **Name:** asked on first visit and shown on the course map; **Change name** edits it.
+- **Progress:** saved automatically in this browser (localStorage), along with your name. **Reset all progress** on the course map clears every lesson (your name stays); **Reset this lesson** clears one. Use **Export progress** to save a `.json` backup, and **Import progress** to restore it on another computer or browser.
 - **Score card:** "Copy scores for Claude" copies your score and missed questions to paste into the chat.
 
 ## Files
