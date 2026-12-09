@@ -1,6 +1,8 @@
 // Hover definitions. The app underlines the first use of each term in a panel.
 // cs: true = match case exactly (for SQL keywords and words that are also plain English).
 window.GLOSSARY = [
+  {t: 'data lake', d: 'A big store of raw files of any kind (CSV, JSON, logs, images) in cheap object storage. Flexible, but on its own has no transactions, so data can end up half-written or inconsistent, and SQL and governance are weak.'},
+  {t: 'data warehouse', d: 'A database built for analytics: clean tables, fast reliable SQL and strong governance. Usually proprietary and more expensive, and poor at raw files, images and machine learning.'},
   {t: 'Lakehouse', d: 'One platform that stores data cheaply as files like a data lake, but adds warehouse features: tables, transactions, SQL and governance.'},
   {t: 'Apache Spark', d: 'The engine that processes big data in parallel across many machines.'},
   {t: 'Spark', cs: true, d: 'Apache Spark: the engine that processes big data in parallel across many machines.'},

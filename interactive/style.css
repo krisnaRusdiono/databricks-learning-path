@@ -39,12 +39,13 @@ a.lesson:hover{border-color:var(--ink)}
 .mhead{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline;margin-bottom:8px}
 .done{font-size:14px;font-weight:600;color:var(--ok)}
 .hint{color:var(--muted);font-size:15px}
-button,.btn{font:600 16px Overpass,sans-serif;min-height:44px;padding:8px 16px;border-radius:10px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;text-align:left;display:inline-flex;align-items:center}
+button,.btn,.opt{font:600 16px Overpass,sans-serif;min-height:44px;padding:8px 16px;border-radius:10px;border:1.5px solid var(--ink);background:transparent;color:var(--ink);cursor:pointer;text-align:left;display:inline-flex;align-items:center}
 button:hover,.btn:hover{background:color-mix(in srgb,var(--ink) 8%,transparent)}
 button:focus-visible,.btn:focus-within{outline:3px solid var(--mag);outline-offset:2px}
 button.pri{background:var(--ink);color:var(--land)}
-button.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,transparent)}
-button.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,transparent)}
+.opt{cursor:default}
+button.ok,.opt.ok{border-color:var(--ok);background:color-mix(in srgb,var(--ok) 15%,transparent)}
+button.bad,.opt.bad{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,transparent)}
 button:disabled{cursor:default;opacity:.9}
 .btn input{display:none}
 .opts{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:12px 0}

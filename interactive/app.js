@@ -239,7 +239,8 @@ function renderMission(L, i) {
     body = m.items.map((it, k) => {
       const a = ans[k], right = answerOf(m, it);
       return `<div class="card" ${a === undefined ? 'data-noterm' : ''}><p class="q">${it.q}</p><div class="opts">${order(m, it, `${L.id}/${i}/${k}`).map(j => [optsOf(m, it)[j], j]).map(([o, j]) =>
-        `<button class="${a === undefined ? '' : j === right ? 'ok' : j === a ? 'bad' : ''}" data-act="ans" data-k="${k}" data-j="${j}" ${a !== undefined ? 'disabled' : ''}>${o}</button>`).join('')}</div>
+        a === undefined ? `<button data-act="ans" data-k="${k}" data-j="${j}">${o}</button>`
+          : `<div class="opt ${j === right ? 'ok' : j === a ? 'bad' : ''}">${o}</div>`).join('')}</div>
         <p class="fb ${a === undefined ? '' : a === right ? 'ok' : 'bad'}">${a === undefined ? '' : (a === right ? 'Correct. ' : 'Not quite. ') + it.why}</p></div>`;
     }).join('') + (Object.keys(ans).length ? '<button data-act="retry">Retry this mission</button>' : '');
   }

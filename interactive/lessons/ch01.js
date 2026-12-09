@@ -98,7 +98,9 @@ LESSONS.push({
   ],
   summary: `
     <h3>Lake vs warehouse vs lakehouse</h3>
-    <p>Lake: cheap files of any type, no ACID, weak SQL and governance. Warehouse: reliable fast SQL and governance, proprietary and expensive, mostly tables. Lakehouse: open files in cheap storage plus ACID (Delta Lake) and governance (Unity Catalog), strong at SQL, BI, streaming and AI.</p>
+    <p>A <b>data lake</b> is a big store of raw files of any kind in cheap object storage. It is flexible, but has no ACID transactions, so a half-written file can corrupt your numbers, and its SQL and governance are weak.</p>
+    <p>A <b>data warehouse</b> is a database built for analytics: fast, reliable SQL and strong governance. It is proprietary and expensive, and made mostly for structured tables, so raw files, images and ML fit poorly.</p>
+    <p>A <b>lakehouse</b> combines the two: open files in cheap object storage, plus ACID through Delta Lake and governance through Unity Catalog. One copy of the data serves SQL, BI, streaming and AI. Databricks is a lakehouse platform.</p>
     <h3>Two planes</h3>
     <p>Control plane (Databricks): web UI, notebook code, scheduler, cluster manager, Unity Catalog metadata. Compute plane: classic VMs in your cloud account, or serverless VMs in Databricks' account. Your data stays in your cloud storage.</p>
     <h3>Account, workspace, metastore</h3>
