@@ -8,32 +8,64 @@ const byId = Object.fromEntries(LESSONS.map(l => [l.id, l]));
 const app = $('app');
 
 // ---------- storage ----------
-const blank = () => ({v: 1, name: '', lessons: {}});
+// Two modes, each a separate run with its own progress and trophies. Easy keeps answer positions
+// fixed; Hard reshuffles options, questions and steps on every attempt. Hands-on task ticks are
+// real work, so both modes share them. Trophies score first tries only (d.first is never cleared),
+// so retrying cannot inflate them.
+const MODES = ['easy', 'hard'], MODE_NAME = {easy: 'Easy', hard: 'Hard'};
+const TIER_NAME = {gold: 'Gold', silver: 'Silver', bronze: 'Bronze'};
+const tierOf = (right, total) => { const p = total ? right / total * 100 : 100; return p >= 95 ? 'gold' : p >= 80 ? 'silver' : 'bronze'; };
+const pctOf = t => t.total ? Math.round(t.right / t.total * 100) : 100;
+const ALL = 'ALL';
+const LEVELS = [...COURSE.map(g => ({key: g.level, name: g.name, lessons: g.lessons.map(x => x.id)})),
+  {key: ALL, name: 'Whole course', lessons: COURSE.flatMap(g => g.lessons.map(x => x.id))}];
+
+const blankRun = () => ({lessons: {}, trophies: {}});
+const blank = () => ({v: 2, name: '', mode: 'easy', runs: {easy: blankRun(), hard: blankRun()}, tasks: {}});
 let S = blank();
-try { S = clean(JSON.parse(localStorage.getItem(KEY) || 'null')) || blank(); } catch (e) {}
 function save() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
-const ms = (lid, i) => ((S.lessons[lid] ??= {})[i] ??= {});
+const run = (mode = S.mode) => S.runs[mode];
+const ms = (lid, i) => ((run().lessons[lid] ??= {})[i] ??= {});
+const md = (R, lid, i) => R.lessons[lid]?.[i] || {};
+const ticks = (lid, i) => S.tasks[lid]?.[i] || [];
 
 // Keep only data that fits the known lessons, so an imported file cannot break the page.
+// Version 1 files (one run, ticks inside lessons) become the Easy run; their answers count as first tries.
+const isInt = x => Number.isInteger(x) && x >= 0;
+const uniq = (a, n) => [...new Set(a.filter(x => isInt(x) && x < n))];
+const intMap = (src, n) => { const o = {}; if (src && typeof src === 'object') for (const k in src) if (isInt(+k) && +k < n && isInt(src[k])) o[k] = src[k]; return o; };
 function clean(raw) {
-  if (!raw || typeof raw !== 'object' || typeof raw.lessons !== 'object') return null;
+  if (!raw || typeof raw !== 'object') return null;
+  const v1 = !raw.runs, runs = v1 ? {easy: {lessons: raw.lessons}} : raw.runs;
+  if (!runs || typeof runs !== 'object' || (v1 && (!raw.lessons || typeof raw.lessons !== 'object'))) return null;
   const out = blank();
   if (typeof raw.name === 'string') out.name = raw.name.trim().slice(0, 40);
-  const int = x => Number.isInteger(x) && x >= 0;
-  for (const L of LESSONS) {
-    const src = raw.lessons[L.id]; if (!src || typeof src !== 'object') continue;
-    L.missions.forEach((m, i) => {
-      const d = src[i]; if (!d || typeof d !== 'object') return;
-      const o = {};
-      if (m.type === 'check' && Array.isArray(d.ticked)) o.ticked = [...new Set(d.ticked.filter(x => int(x) && x < m.tasks.length))];
-      if (m.type === 'reveal' && Array.isArray(d.seen)) o.seen = [...new Set(d.seen.filter(x => int(x) && x < m.cards.length))];
-      if ((m.type === 'mcq' || m.type === 'tf') && d.ans && typeof d.ans === 'object') {
-        o.ans = {}; for (const k in d.ans) if (int(+k) && +k < m.items.length && int(d.ans[k])) o.ans[k] = d.ans[k];
-      }
-      if (m.type === 'order' && Array.isArray(d.seq)) { o.seq = [...new Set(d.seq.filter(x => int(x) && x < m.steps.length))]; o.done = d.done === true && o.seq.every((x, k) => x === k) && o.seq.length === m.steps.length; }
-      ((out.lessons[L.id] ??= {})[i] = o);
-    });
+  if (MODES.includes(raw.mode)) out.mode = raw.mode;
+  const setTicks = (lid, i, list) => { if (list.length) (out.tasks[lid] ??= {})[i] = list; };
+  for (const mode of MODES) {
+    const R = runs[mode]; if (!R || typeof R !== 'object') continue;
+    for (const L of LESSONS) {
+      const src = R.lessons?.[L.id]; if (!src || typeof src !== 'object') continue;
+      L.missions.forEach((m, i) => {
+        const d = src[i]; if (!d || typeof d !== 'object') return;
+        const o = {};
+        if (v1 && m.type === 'check' && Array.isArray(d.ticked)) setTicks(L.id, i, uniq(d.ticked, m.tasks.length));
+        if (m.type === 'reveal' && Array.isArray(d.seen)) o.seen = uniq(d.seen, m.cards.length);
+        if (m.type === 'mcq' || m.type === 'tf') { o.ans = intMap(d.ans, m.items.length); o.first = v1 ? {...o.ans} : intMap(d.first, m.items.length); }
+        if (m.type === 'order' && Array.isArray(d.seq)) { o.seq = uniq(d.seq, m.steps.length); o.done = d.done === true && o.seq.every((x, k) => x === k) && o.seq.length === m.steps.length; }
+        if (isInt(d.seed) && d.seed) o.seed = d.seed;
+        (out.runs[mode].lessons[L.id] ??= {})[i] = o;
+      });
+    }
+    const T = R.trophies;
+    if (T && typeof T === 'object') for (const lv of LEVELS) {
+      const x = T[lv.key];
+      if (x && isInt(x.right) && isInt(x.total) && x.right <= x.total)
+        out.runs[mode].trophies[lv.key] = {right: x.right, total: x.total, tier: tierOf(x.right, x.total), day: typeof x.day === 'string' ? x.day.slice(0, 10) : ''};
+    }
   }
+  if (!v1 && raw.tasks && typeof raw.tasks === 'object')
+    for (const L of LESSONS) L.missions.forEach((m, i) => { const x = raw.tasks[L.id]?.[i]; if (m.type === 'check' && Array.isArray(x)) setTicks(L.id, i, uniq(x, m.tasks.length)); });
   return out;
 }
 
@@ -61,53 +93,98 @@ function renderWelcome() {
 // ---------- scoring ----------
 const answerOf = (m, it) => m.type === 'tf' ? (it.a ? 0 : 1) : it.a;
 const optsOf = (m, it) => m.type === 'tf' ? ['True', 'Trap (false)'] : (it.o || m.options);
-// Display order for a question's own options (it.o): a stable shuffle seeded by its position,
-// so the right answer is not always A or B. Answers are still stored as the original index.
-// Shared option lists and True/Trap keep their fixed order.
-function order(m, it, seed) {
-  const idx = optsOf(m, it).map((_, j) => j);
-  if (!it.o) return idx;
+// A stable shuffle of 0..n-1 seeded by a string.
+function shuffle(n, seed) {
+  const idx = [...Array(n).keys()];
   let h = 2166136261;
   for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619);
-  for (let j = idx.length - 1; j > 0; j--) {
+  for (let j = n - 1; j > 0; j--) {
     h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0;
     const r = h % (j + 1);
     [idx[j], idx[r]] = [idx[r], idx[j]];
   }
   return idx;
 }
-function missionDone(L, i) {
-  const m = L.missions[i], d = (S.lessons[L.id] || {})[i] || {};
+// Hard mode: one random seed per attempt at a mission, kept until Retry or Reset starts a new attempt,
+// so nothing moves while you answer. Easy mode: no seed.
+function attemptSeed(d) {
+  if (S.mode !== 'hard') return 0;
+  if (!d.seed) { d.seed = 1 + Math.floor(Math.random() * 2 ** 30); save(); }
+  return d.seed;
+}
+// Display order of a question's options. Easy: a question's own options (it.o) get a fixed shuffle,
+// so the right answer is not always A or B; shared lists and True/Trap keep their order.
+// Hard: every list is reshuffled per attempt. Answers are always stored as the original index.
+function order(m, it, base, seed) {
+  const n = optsOf(m, it).length;
+  if (seed) return shuffle(n, `${base}/${seed}`);
+  return it.o ? shuffle(n, base) : [...Array(n).keys()];
+}
+function missionDone(L, i, R = run()) {
+  const m = L.missions[i], d = md(R, L.id, i);
   if (m.type === 'reveal') return (d.seen || []).length === m.cards.length;
-  if (m.type === 'check') return (d.ticked || []).length === m.tasks.length;
+  if (m.type === 'check') return ticks(L.id, i).length === m.tasks.length;
   if (m.type === 'order') return !!d.done;
   return Object.keys(d.ans || {}).length === m.items.length;
 }
-function missionScore(L, i) {
-  const m = L.missions[i], d = (S.lessons[L.id] || {})[i] || {};
+function missionScore(L, i, R = run()) {
+  const m = L.missions[i], d = md(R, L.id, i);
   if (m.type !== 'mcq' && m.type !== 'tf') return null;
   return {right: m.items.filter((it, k) => d.ans?.[k] === answerOf(m, it)).length, total: m.items.length};
 }
-function lessonStatus(L) {
-  const done = L.missions.filter((_, i) => missionDone(L, i)).length;
+function lessonStatus(L, R = run()) {
+  const done = L.missions.filter((_, i) => missionDone(L, i, R)).length;
   let right = 0, total = 0;
-  L.missions.forEach((_, i) => { const s = missionScore(L, i); if (s) { right += s.right; total += s.total; } });
+  L.missions.forEach((_, i) => { const s = missionScore(L, i, R); if (s) { right += s.right; total += s.total; } });
   return {done, of: L.missions.length, complete: done === L.missions.length, right, total};
 }
+// First-try results over some lessons: right, answered (seen) and total questions.
+function firstScore(ids, R) {
+  let right = 0, seen = 0, total = 0;
+  for (const id of ids) {
+    const L = byId[id]; if (!L) continue;
+    L.missions.forEach((m, i) => {
+      if (m.type !== 'mcq' && m.type !== 'tf') return;
+      const f = md(R, id, i).first || {};
+      m.items.forEach((it, k) => { total++; if (f[k] !== undefined) { seen++; if (f[k] === answerOf(m, it)) right++; } });
+    });
+  }
+  return {right, seen, total};
+}
+// Award every trophy newly earned in a mode. Trophies are kept once earned.
+function award(mode) {
+  const R = run(mode), got = [];
+  for (const lv of LEVELS) {
+    if (R.trophies[lv.key]) continue;
+    const ok = lv.key === ALL ? COURSE.every(g => R.trophies[g.level])
+      : lv.lessons.every(id => byId[id] && lessonStatus(byId[id], R).complete);
+    if (!ok) continue;
+    const {right, total} = firstScore(lv.lessons, R);
+    R.trophies[lv.key] = {right, total, tier: tierOf(right, total), day: new Date().toISOString().slice(0, 10)};
+    got.push(lv);
+  }
+  return got;
+}
+const trophyText = t => `${TIER_NAME[t.tier]} · ${pctOf(t)}% first try`;
+const modeBar = () => `<div class="modes" role="group" aria-label="Difficulty">${MODES.map(x =>
+  `<button data-mode="${x}" aria-pressed="${S.mode === x}">${MODE_NAME[x]}</button>`).join('')}</div>
+  <p class="msg">${S.mode === 'hard' ? 'Hard: options and questions reshuffle on every attempt.' : 'Easy: answers stay in place.'} Each mode keeps its own progress and trophies.</p>`;
+
 // The learner's own summary of a lesson, built from their answers.
 function summary(L) {
-  const st = lessonStatus(L);
+  const st = lessonStatus(L), R = run();
   let answered = 0; const strong = [], review = [];
   L.missions.forEach((m, i) => {
     const s = missionScore(L, i); if (!s) return;
-    const ans = (S.lessons[L.id]?.[i] || {}).ans || {};
+    const ans = md(R, L.id, i).ans || {};
     const seen = m.items.filter((_, k) => ans[k] !== undefined).length;
     const missed = m.items.filter((it, k) => ans[k] !== undefined && ans[k] !== answerOf(m, it));
     answered += seen;
     if (missed.length) review.push(`<li><b>${m.title}</b> (${s.right}/${s.total})<ul>${missed.map(it => `<li>${it.q}</li>`).join('')}</ul></li>`);
     else if (seen && seen === s.total) strong.push(m.title);
   });
-  if (!answered && !st.done) return '<p>Your summary builds up here as you work through the missions.</p>';
+  const first = firstScore([L.id], R);
+  if (!answered && !st.done && !first.seen) return `<p>${MODE_NAME[S.mode]} mode. Your summary builds up here as you work through the missions.</p>`;
   const left = st.of - st.done;
   let head;
   if (!st.total) head = st.complete ? 'Every step is done.' : `${st.done} of ${st.of} missions done.`;
@@ -115,8 +192,10 @@ function summary(L) {
     const pct = Math.round(st.right / st.total * 100);
     head = pct >= 80 ? `${pct}% right (${st.right}/${st.total}). Solid: you can move on.`
       : `${pct}% right (${st.right}/${st.total}), below the 80% bar. Re-read the missions under Review, then reset this lesson and try again.`;
-  } else head = `So far ${st.right} of ${answered} answered questions right (${Math.round(st.right / answered * 100)}%). ${left} mission${left === 1 ? '' : 's'} left.`;
-  return `<p>${head}</p>`
+  } else if (answered) head = `So far ${st.right} of ${answered} answered questions right (${Math.round(st.right / answered * 100)}%). ${left} mission${left === 1 ? '' : 's'} left.`;
+  else head = `${left} mission${left === 1 ? '' : 's'} left.`;
+  return `<p>${MODE_NAME[S.mode]} mode. ${head}</p>`
+    + (first.seen ? `<p>First try, which counts for trophies: ${first.right} of ${first.seen} right.</p>` : '')
     + (strong.length ? `<p><b>Strong:</b> ${strong.join(' · ')}</p>` : '')
     + (review.length ? `<p><b>Review:</b></p><ul>${review.join('')}</ul>` : '');
 }
@@ -131,11 +210,12 @@ function renderHub() {
     <div><h1>Databricks learning path</h1>
       <p class="hello">Hi, ${html(S.name)} · <button class="link" id="rename">Change name</button></p>
       <p class="lede">Climb from SQL basics to Data Engineer Professional. Each lesson is a set of missions; your progress saves in this browser automatically.</p></div>
-    <div class="xp"><div><b>${fin}</b> / ${avail.length} lessons finished</div><div class="bar"><i style="width:${avail.length ? fin / avail.length * 100 : 0}%"></i></div>
+    <div class="xp">${modeBar()}<div><b>${fin}</b> / ${avail.length} lessons finished</div><div class="bar"><i style="width:${avail.length ? fin / avail.length * 100 : 0}%"></i></div>
       ${all.length > avail.length ? `<p class="msg">${all.length - avail.length} more lessons on the map are coming soon.</p>` : ''}</div>
   </div></header>
   <main class="band" style="padding-top:0"><div class="wrap">
     <div class="fig"><svg id="map" role="img" aria-label="Trail map of the six course levels"></svg></div>
+    ${shelf()}
     ${COURSE.map(g => `<section class="level" id="lvl-${g.level}"><h2>${g.name}<span>${g.lessons.filter(x => byId[x.id] && lessonStatus(byId[x.id]).complete).length}/${g.lessons.length} done</span></h2>
       <div class="cards">${g.lessons.map(x => {
         const L = byId[x.id];
@@ -157,9 +237,11 @@ function renderHub() {
     c += `<path d="${d}" fill="none" stroke="var(--mag)" stroke-width="4" stroke-dasharray="10 7" stroke-linecap="round"/>`;
     COURSE.forEach((g, i) => {
       const [x, y] = pts[i], tot = g.lessons.length, dn = g.lessons.filter(l => byId[l.id] && lessonStatus(byId[l.id]).complete).length;
+      const tr = run().trophies[g.level];
       const r = 17, frac = dn / tot, ly = i % 2 ? y - r - 10 : y + r + 20;
       const label = small ? g.level : `${g.name} · ${dn}/${tot}`;
-      c += `<g class="camp" tabindex="0" role="button" data-l="${g.level}" aria-label="${g.name}, ${dn} of ${tot} done">
+      c += `<g class="camp" tabindex="0" role="button" data-l="${g.level}" aria-label="${g.name}, ${dn} of ${tot} done${tr ? `, ${TIER_NAME[tr.tier]} trophy` : ''}">
+        ${tr ? `<circle cx="${x}" cy="${y}" r="${r + 6}" fill="none" stroke="var(--${tr.tier})" stroke-width="5"/>` : ''}
         <circle cx="${x}" cy="${y}" r="${r}" fill="${frac === 1 ? 'var(--mag)' : 'var(--land)'}" stroke="var(--ink)" stroke-width="2"/>
         ${frac > 0 && frac < 1 ? `<circle cx="${x}" cy="${y}" r="${r - 6}" fill="none" stroke="var(--mag)" stroke-width="6" pathLength="100" stroke-dasharray="${frac * 100} 100" transform="rotate(-90 ${x} ${y})"/>` : ''}
         <text x="${Math.min(Math.max(x, 70), W - 70)}" y="${ly}" text-anchor="middle">${label}</text></g>`;
@@ -172,10 +254,19 @@ function renderHub() {
   svg.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(e); } });
 }
 
+function shelf() {
+  const R = run(), other = MODES.find(x => x !== S.mode), n = Object.keys(run(other).trophies).length;
+  return `<section class="level shelf"><h2>Trophies<span>${MODE_NAME[S.mode]} mode</span></h2>
+    <div class="trophies">${LEVELS.map(lv => { const tr = R.trophies[lv.key];
+      return `<div class="trophy ${tr ? tr.tier : 'none'}${lv.key === ALL ? ' big' : ''}"><span class="medal" aria-hidden="true">${lv.key === ALL ? '★' : lv.key}</span>
+        <b>${lv.name}</b><small>${tr ? trophyText(tr) : 'Not earned yet'}</small></div>`; }).join('')}</div>
+    <p class="msg">Finish every lesson in a level to earn its trophy, scored on first tries only: Bronze for finishing, Silver at 80%, Gold at 95%. ${MODE_NAME[other]} mode: ${n} troph${n === 1 ? 'y' : 'ies'}.</p></section>`;
+}
+
 function tools(L) {
   return `<section class="foot" style="margin-top:28px">
     <h2>${L ? 'Your summary' : 'Your progress file'}</h2>
-    <div id="sum">${L ? summary(L) : '<p>Progress saves automatically in this browser. Export a file only to back it up or to carry it to another computer or browser, then import it there.</p>'}</div>
+    <div id="sum">${L ? summary(L) : '<p>Progress and trophies for both modes save automatically in this browser. Export a file only to back it up or to carry it to another computer or browser, then import it there.</p>'}</div>
     <div class="row">
       ${L ? '<button id="resetL">Reset this lesson</button>' : ''}
       <button id="exp">Export progress</button>
@@ -203,8 +294,10 @@ function renderLesson(L) {
 }
 
 function progress(L) {
-  const st = lessonStatus(L);
-  $('xp').innerHTML = `<div><b>${st.done}</b> / ${st.of} missions done</div><div class="bar"><i style="width:${st.done / st.of * 100}%"></i></div>`;
+  const st = lessonStatus(L), got = award(S.mode);
+  if (got.length) save();
+  $('xp').innerHTML = `${modeBar()}<div><b>${st.done}</b> / ${st.of} missions done</div><div class="bar"><i style="width:${st.done / st.of * 100}%"></i></div>`
+    + got.map(lv => `<p class="flash">Trophy earned: ${lv.name}, ${MODE_NAME[S.mode]} mode · ${trophyText(run().trophies[lv.key])}</p>`).join('');
   const sum = $('sum'); if (sum) sum.innerHTML = summary(L);
   const rc = $('recap');
   if (rc) {
@@ -217,6 +310,7 @@ function progress(L) {
 
 function renderMission(L, i) {
   const m = L.missions[i], d = ms(L.id, i), el = $('m' + i);
+  const seed = m.type === 'mcq' || m.type === 'tf' || m.type === 'order' ? attemptSeed(d) : 0;
   const s = missionScore(L, i), done = missionDone(L, i);
   let body = '';
   if (m.type === 'reveal') {
@@ -224,11 +318,11 @@ function renderMission(L, i) {
     body = `<div class="reveal">${m.cards.map((c, k) => `<button class="${seen.includes(k) ? 'seen' : ''}" data-act="open" data-k="${k}" aria-pressed="${k === cur}"><small class="msg">${c.label}${seen.includes(k) ? ' · seen' : ''}</small>${c.title}</button>`).join('')}</div>
       ${cur >= 0 ? `<div class="card detail"><h3>${m.cards[cur].label}: ${m.cards[cur].title}</h3><dl>${Object.entries(m.cards[cur].rows).map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join('')}</dl></div>` : ''}`;
   } else if (m.type === 'check') {
-    const tk = d.ticked || [];
+    const tk = ticks(L.id, i);
     body = `<div class="checks">${m.tasks.map((t, k) => `<div class="task ${tk.includes(k) ? 'on' : ''}"><button data-act="tick" data-k="${k}" aria-pressed="${tk.includes(k)}">${tk.includes(k) ? '✓ Done' : 'Mark done'}</button><div><b>${t.title}</b>${t.how ? `<div class="how">${t.how}</div>` : ''}</div></div>`).join('')}</div>`;
   } else if (m.type === 'order') {
     const seq = d.seq || [], n = m.steps.length;
-    const pool = m.steps.map((_, k) => k).sort((a, b) => (a * 5 + 2) % n - (b * 5 + 2) % n || a - b).filter(k => !seq.includes(k));
+    const pool = (seed ? shuffle(n, `${L.id}/${i}/steps/${seed}`) : m.steps.map((_, k) => k).sort((a, b) => (a * 5 + 2) % n - (b * 5 + 2) % n || a - b)).filter(k => !seq.includes(k));
     body = `<div class="seq">${m.steps.map((_, k) => seq[k] === undefined ? '<div class="slot"></div>' :
         `<div class="slot"><button class="${d.done ? 'ok' : d.checked ? (seq[k] === k ? 'ok' : 'bad') : ''}" data-act="back" data-k="${k}">${m.steps[seq[k]]}</button></div>`).join('')}</div>
       <div class="pool">${pool.map(k => `<button data-act="add" data-k="${k}">${m.steps[k]}</button>`).join('')}</div>
@@ -236,9 +330,9 @@ function renderMission(L, i) {
       <p class="fb ${d.done ? 'ok' : d.checked ? 'bad' : ''}">${d.done ? m.doneMsg || 'Correct order.' : d.checked ? `${seq.filter((x, k) => x === k).length}/${n} in the right spot. Tap the red ones to move them back.` : d.msg || ''}</p>`;
   } else {
     const ans = d.ans || {};
-    body = m.items.map((it, k) => {
-      const a = ans[k], right = answerOf(m, it);
-      return `<div class="card" ${a === undefined ? 'data-noterm' : ''}><p class="q">${it.q}</p><div class="opts">${order(m, it, `${L.id}/${i}/${k}`).map(j => [optsOf(m, it)[j], j]).map(([o, j]) =>
+    body = (seed ? shuffle(m.items.length, `${L.id}/${i}/items/${seed}`) : m.items.map((_, k) => k)).map(k => {
+      const it = m.items[k], a = ans[k], right = answerOf(m, it);
+      return `<div class="card" ${a === undefined ? 'data-noterm' : ''}><p class="q">${it.q}</p><div class="opts">${order(m, it, `${L.id}/${i}/${k}`, seed).map(j => [optsOf(m, it)[j], j]).map(([o, j]) =>
         a === undefined ? `<button data-act="ans" data-k="${k}" data-j="${j}">${o}</button>`
           : `<div class="opt ${j === right ? 'ok' : j === a ? 'bad' : ''}">${o}</div>`).join('')}</div>
         <p class="fb ${a === undefined ? '' : a === right ? 'ok' : 'bad'}">${a === undefined ? '' : (a === right ? 'Correct. ' : 'Not quite. ') + it.why}</p></div>`;
@@ -297,13 +391,13 @@ function onLessonClick(L, e) {
   if (b && !b.disabled) {
     const i = +b.closest('.panel').id.slice(1), m = L.missions[i], d = ms(L.id, i), k = +b.dataset.k;
     const act = b.dataset.act;
-    if (act === 'tick') { const t = new Set(d.ticked || []); t.has(k) ? t.delete(k) : t.add(k); d.ticked = [...t]; }
+    if (act === 'tick') { const t = new Set(ticks(L.id, i)); t.has(k) ? t.delete(k) : t.add(k); (S.tasks[L.id] ??= {})[i] = [...t]; }
     if (act === 'open') { d.cur = k; d.seen = [...new Set([...(d.seen || []), k])]; }
-    if (act === 'ans') (d.ans ??= {})[k] = +b.dataset.j;
-    if (act === 'retry') d.ans = {};
+    if (act === 'ans') { (d.ans ??= {})[k] = +b.dataset.j; (d.first ??= {})[k] ??= +b.dataset.j; }
+    if (act === 'retry') { d.ans = {}; delete d.seed; }
     if (act === 'add') { (d.seq ??= []).push(k); d.checked = false; d.msg = ''; }
     if (act === 'back' && !d.done) { d.seq.splice(k, 1); d.checked = false; }
-    if (act === 'reset') { d.seq = []; d.done = false; d.checked = false; d.msg = ''; }
+    if (act === 'reset') { d.seq = []; d.done = false; d.checked = false; d.msg = ''; delete d.seed; }
     if (act === 'check') {
       const seq = d.seq || [];
       if (seq.length < m.steps.length) d.msg = 'Place every step first.';
@@ -312,16 +406,23 @@ function onLessonClick(L, e) {
     save(); renderMission(L, i); progress(L);
     return;
   }
-  if (e.target.id === 'resetL') { delete S.lessons[L.id]; save(); renderLesson(L); }
+  if (e.target.id === 'resetL') {
+    const R = run(), old = R.lessons[L.id] || {};
+    R.lessons[L.id] = {};
+    for (const i in old) if (old[i].first) R.lessons[L.id][i] = {first: old[i].first};
+    save(); renderLesson(L);
+  }
 }
 
 // ---------- shared tools ----------
 const msg = t => { const m = $('tmsg'); if (m) m.textContent = t; };
 document.addEventListener('click', e => {
   if (e.target.id === 'rename') { renderWelcome(); return; }
+  const mb = e.target.closest('[data-mode]');
+  if (mb) { S.mode = mb.dataset.mode; save(); route(true); return; }
   if (e.target.id === 'resetAll') {
-    if (!confirm('Erase progress in every lesson? Your name stays. Export first if you want a backup.')) return;
-    S.lessons = {}; save(); route(); msg('All progress reset.'); return;
+    if (!confirm('Erase progress and trophies in both modes, and every hands-on tick? Your name stays. Export first if you want a backup.')) return;
+    S = {...blank(), name: S.name, mode: S.mode}; save(); route(); msg('All progress reset.'); return;
   }
   if (e.target.id !== 'exp') return;
   const t = new Date(), day = `${t.getFullYear()}-${String(t.getMonth() + 1).padStart(2, '0')}-${String(t.getDate()).padStart(2, '0')}`;
@@ -336,17 +437,21 @@ document.addEventListener('change', async e => {
   try {
     const data = clean(JSON.parse(await e.target.files[0].text()));
     if (!data) throw 0;
-    data.name ||= S.name; S = data; save(); route(); msg('Progress imported.');
+    data.name ||= S.name; S = data; MODES.forEach(award); save(); route(); msg('Progress imported.');
   } catch (err) { msg('That file is not a progress export.'); }
 });
 
 // ---------- routing ----------
-function route() {
-  const id = decodeURIComponent(location.hash.slice(1));
+function route(keepScroll) {
+  const id = decodeURIComponent(location.hash.slice(1)), y = scrollY;
   app.onclick = null;
   if (!S.name) renderWelcome(); else if (byId[id]) renderLesson(byId[id]); else renderHub();
-  window.scrollTo(0, 0);
+  window.scrollTo(0, keepScroll === true ? y : 0);
 }
-addEventListener('hashchange', route);
+addEventListener('hashchange', () => route());
+
+// Load saved progress (upgrading older files), award any trophy already earned, then draw.
+try { S = clean(JSON.parse(localStorage.getItem(KEY) || 'null')) || blank(); } catch (e) {}
+MODES.forEach(award); save();
 route();
 }

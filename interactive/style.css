@@ -4,7 +4,7 @@
    COLOUR sea blue ground, paper land, contour brown, ink, route magenta
    TYPE Overpass 800 for titles, Overpass for text
    LAYOUT top bar with progress, map, then lesson cards / mission panels stacked */
-:root{color-scheme:light dark;--sea:light-dark(#bfe3ee,#0d1c24);--land:light-dark(#fbfbf2,#152a35);--ink:light-dark(#13242e,#e8f1f4);--muted:light-dark(#4a5d68,#9fb5bf);--brown:light-dark(#a8551b,#d98a4e);--mag:light-dark(#d6127e,#ff4fa8);--ok:light-dark(#1f7a3d,#5fd48a);--bad:light-dark(#b3261e,#ff7b72);--line:light-dark(#d9d6c8,#28414d)}
+:root{color-scheme:light dark;--sea:light-dark(#bfe3ee,#0d1c24);--land:light-dark(#fbfbf2,#152a35);--ink:light-dark(#13242e,#e8f1f4);--muted:light-dark(#4a5d68,#9fb5bf);--brown:light-dark(#a8551b,#d98a4e);--mag:light-dark(#d6127e,#ff4fa8);--ok:light-dark(#1f7a3d,#5fd48a);--bad:light-dark(#b3261e,#ff7b72);--line:light-dark(#d9d6c8,#28414d);--gold:light-dark(#b8860b,#e3b341);--silver:light-dark(#7d8a93,#b8c4cc);--bronze:light-dark(#a0582a,#d08a5a)}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
 body{background:var(--sea);color:var(--ink);font:16px/1.55 Overpass,system-ui,sans-serif;overflow-x:clip}
@@ -98,3 +98,18 @@ code{font:.92em ui-monospace,SFMono-Regular,Menlo,monospace;overflow-wrap:anywhe
 button.link{margin-left:.3em;min-height:0;padding:0;border:0;background:none;text-decoration:underline;font:inherit;display:inline}
 .disclaimer{color:var(--muted);font-size:13px;line-height:1.5}
 .disclaimer p{max-width:90ch}
+.modes{display:inline-flex;border:1.5px solid var(--ink);border-radius:10px;overflow:hidden;margin-bottom:4px}
+.modes button{border:0;border-radius:0;min-height:38px;padding:4px 16px}
+.modes button[aria-pressed="true"]{background:var(--ink);color:var(--land)}
+.xp .msg{margin:0 0 10px}
+.flash{margin:10px 0 0;font-weight:700;color:var(--mag)}
+.trophies{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-top:10px}
+.trophy{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;align-items:center;background:var(--land);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+.trophy .medal{grid-row:span 2;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;font-weight:800;font-size:13px;background:var(--line);color:var(--muted)}
+.trophy small{color:var(--muted);font-size:13px}
+.trophy.none{opacity:.65}
+.trophy.gold .medal{background:var(--gold);color:var(--land)}
+.trophy.silver .medal{background:var(--silver);color:var(--land)}
+.trophy.bronze .medal{background:var(--bronze);color:var(--land)}
+.trophy.big{border-width:2px;grid-column:1/-1}
+.trophy.big .medal{font-size:20px}
