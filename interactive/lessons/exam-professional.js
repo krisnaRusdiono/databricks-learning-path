@@ -2,7 +2,7 @@
 LESSONS.push({
  "id": "exam-professional",
  "title": "Professional practice exam (30 questions)",
- "intro": "Exam-style practice: your own questions, not real exam questions. Take it like the real thing: no notes, about 60 minutes, answer every question before reading the explanation. Use \"Copy scores for Claude\" afterwards to review your misses together.",
+ "intro": "Exam-style practice: your own questions, not real exam questions. Take it like the real thing: no notes, about 60 minutes, answer every question before reading the explanation. Your summary at the bottom of the page lists every miss to review.",
  "missions": [
   {
    "type": "mcq",

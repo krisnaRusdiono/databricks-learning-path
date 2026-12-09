@@ -64,7 +64,7 @@ LESSONS.push({
       {title: 'Nobody deploys to prod from a laptop', how: 'Only the CI service principal has rights to deploy prod.'},
       {title: 'An analyst account sees masked emails and only its region', how: 'Test with a real analyst user or group membership.'},
       {title: 'The cost dashboard shows spend per job for 30 days', how: 'Open it and check one job against the billing query.'},
-      {title: 'You can explain every decision in five minutes', how: 'Explain it to someone else, or paste the design document to Claude for an examiner-style review.'}],
+      {title: 'You can explain every decision in five minutes', how: 'Explain it to someone else, or ask a peer to review your design document as an exam examiner would.'}],
      explain: `<p><b>Portfolio tip:</b> Capstones 2 and 3 make a strong public portfolio project. Use generated data only, and never commit secrets. Next: the Professional practice exam, aiming for 24 of 30.</p>`}
   ],
   summary: `

@@ -107,4 +107,8 @@ Chapter numbers (ch01 to ch26) are kept from the original guide, so a note like 
 
 ---
 
-Source: `../Databricks Zero-to-Certified A Mentor's Learning Guide.md` (single-file version of the same content).
+## Credits
+
+- **Author:** Krisna ([github.com/krisnarusdionodev](https://github.com/krisnarusdionodev)), who planned, reviewed and published this course.
+- **Writing help:** drafted and fact-checked with Claude (Anthropic), then reviewed by the author.
+- **Sources:** every source used to write and check the content is listed in [reference/resources.md](reference/resources.md#sources-used-for-this-guide).

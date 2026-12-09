@@ -49,7 +49,7 @@ LESSONS.push({
       {title: 'Layers', how: 'A table like the case studies: ingestion, Bronze, Silver, Gold, serving. Name the exact feature for each (Auto Loader, AUTO CDC, materialized view…).'},
       {title: 'Governance and operations', how: 'Where is sensitive data removed or masked? Which tags, filters and alerts?'},
       {title: 'Trade-offs', how: 'Two sentences: what you chose and what you gave up (cost vs freshness, simplicity vs flexibility).'},
-      {title: 'Explain it in five minutes', how: 'Out loud, or paste it to Claude and ask for a review as a Professional exam examiner would.'}]}
+      {title: 'Explain it in five minutes', how: 'Out loud to a colleague, or ask a peer to review it as a Professional exam examiner would.'}]}
   ],
   summary: `
     <h3>Method</h3>

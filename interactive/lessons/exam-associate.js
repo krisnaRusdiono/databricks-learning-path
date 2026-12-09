@@ -2,7 +2,7 @@
 LESSONS.push({
  "id": "exam-associate",
  "title": "Associate question bank (60 questions)",
- "intro": "Exam-style practice: your own questions, not real exam questions. Take it like the real thing: no notes, about 2 hours, answer every question before reading the explanation. Use \"Copy scores for Claude\" afterwards to review your misses together.",
+ "intro": "Exam-style practice: your own questions, not real exam questions. Take it like the real thing: no notes, about 2 hours, answer every question before reading the explanation. Your summary at the bottom of the page lists every miss to review.",
  "missions": [
   {
    "type": "mcq",

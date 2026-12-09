@@ -67,7 +67,7 @@ def build(exam):
         'title': exam['title'].format(total=total),
         'intro': ('Exam-style practice: your own questions, not real exam questions. Take it like the real thing: '
                   f"no notes, {exam['time']}, answer every question before reading the explanation. "
-                  'Use "Copy scores for Claude" afterwards to review your misses together.'),
+                  'Your summary at the bottom of the page lists every miss to review.'),
         'missions': missions,
         'summary': ('<h3>Scoring</h3><p>' + inline(guide.group(1) if guide else '') + '</p>'
                     '<h3>After the attempt</h3><p>For every miss, reread the chapter section named under "Review". '

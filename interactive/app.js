@@ -94,16 +94,31 @@ function lessonStatus(L) {
   L.missions.forEach((_, i) => { const s = missionScore(L, i); if (s) { right += s.right; total += s.total; } });
   return {done, of: L.missions.length, complete: done === L.missions.length, right, total};
 }
-function report(L) {
+// The learner's own summary of a lesson, built from their answers.
+function summary(L) {
   const st = lessonStatus(L);
-  const lines = [`Lesson "${L.title}": ${st.done}/${st.of} missions done, ${st.right}/${st.total} questions right.`];
+  let answered = 0; const strong = [], review = [];
   L.missions.forEach((m, i) => {
     const s = missionScore(L, i); if (!s) return;
-    const d = S.lessons[L.id]?.[i] || {};
-    const wrong = m.items.filter((it, k) => d.ans?.[k] !== undefined && d.ans[k] !== answerOf(m, it)).map(it => it.q.replace(/<[^>]+>/g, ''));
-    lines.push(`- ${m.title}: ${s.right}/${s.total}` + (wrong.length ? `. Missed: ${wrong.join(' | ')}` : ''));
+    const ans = (S.lessons[L.id]?.[i] || {}).ans || {};
+    const seen = m.items.filter((_, k) => ans[k] !== undefined).length;
+    const missed = m.items.filter((it, k) => ans[k] !== undefined && ans[k] !== answerOf(m, it));
+    answered += seen;
+    if (missed.length) review.push(`<li><b>${m.title}</b> (${s.right}/${s.total})<ul>${missed.map(it => `<li>${it.q}</li>`).join('')}</ul></li>`);
+    else if (seen && seen === s.total) strong.push(m.title);
   });
-  return lines.join('\n');
+  if (!answered && !st.done) return '<p>Your summary builds up here as you work through the missions.</p>';
+  const left = st.of - st.done;
+  let head;
+  if (!st.total) head = st.complete ? 'Every step is done.' : `${st.done} of ${st.of} missions done.`;
+  else if (st.complete) {
+    const pct = Math.round(st.right / st.total * 100);
+    head = pct >= 80 ? `${pct}% right (${st.right}/${st.total}). Solid: you can move on.`
+      : `${pct}% right (${st.right}/${st.total}), below the 80% bar. Re-read the missions under Review, then reset this lesson and try again.`;
+  } else head = `So far ${st.right} of ${answered} answered questions right (${Math.round(st.right / answered * 100)}%). ${left} mission${left === 1 ? '' : 's'} left.`;
+  return `<p>${head}</p>`
+    + (strong.length ? `<p><b>Strong:</b> ${strong.join(' · ')}</p>` : '')
+    + (review.length ? `<p><b>Review:</b></p><ul>${review.join('')}</ul>` : '');
 }
 
 // ---------- course map ----------
@@ -117,14 +132,14 @@ function renderHub() {
       <p class="hello">Hi, ${html(S.name)} · <button class="link" id="rename">Change name</button></p>
       <p class="lede">Climb from SQL basics to Data Engineer Professional. Each lesson is a set of missions; your progress saves in this browser automatically.</p></div>
     <div class="xp"><div><b>${fin}</b> / ${avail.length} lessons finished</div><div class="bar"><i style="width:${avail.length ? fin / avail.length * 100 : 0}%"></i></div>
-      <p class="msg">${all.length - avail.length} more lessons on the map are not built yet.</p></div>
+      ${all.length > avail.length ? `<p class="msg">${all.length - avail.length} more lessons on the map are coming soon.</p>` : ''}</div>
   </div></header>
   <main class="band" style="padding-top:0"><div class="wrap">
     <div class="fig"><svg id="map" role="img" aria-label="Trail map of the six course levels"></svg></div>
     ${COURSE.map(g => `<section class="level" id="lvl-${g.level}"><h2>${g.name}<span>${g.lessons.filter(x => byId[x.id] && lessonStatus(byId[x.id]).complete).length}/${g.lessons.length} done</span></h2>
       <div class="cards">${g.lessons.map(x => {
         const L = byId[x.id];
-        if (!L) return `<div class="lesson off"><h3>${x.title}</h3><small>Not built yet · ask Claude to make it</small></div>`;
+        if (!L) return `<div class="lesson off"><h3>${x.title}</h3><small>Coming soon</small></div>`;
         const st = lessonStatus(L);
         return `<a class="lesson" href="#${L.id}"><h3>${x.title}</h3><small>${st.complete ? `<span class="st ok">Finished · ${st.right}/${st.total}</span>` : st.done ? `<span class="st">${st.done}/${st.of} missions</span>` : '<span class="st">Start</span>'}</small></a>`;
       }).join('')}</div></section>`).join('')}
@@ -159,10 +174,10 @@ function renderHub() {
 
 function tools(L) {
   return `<section class="foot" style="margin-top:28px">
-    <h2>${L ? 'Your score card' : 'Your progress file'}</h2>
-    <p id="sum">${L ? report(L).replace(/\n/g, '<br>') : 'Progress saves automatically in this browser. Export a file only to back it up or to carry it to another computer or browser, then import it there.'}</p>
+    <h2>${L ? 'Your summary' : 'Your progress file'}</h2>
+    <div id="sum">${L ? summary(L) : '<p>Progress saves automatically in this browser. Export a file only to back it up or to carry it to another computer or browser, then import it there.</p>'}</div>
     <div class="row">
-      ${L ? '<button id="copy">Copy scores for Claude</button><button id="resetL">Reset this lesson</button>' : ''}
+      ${L ? '<button id="resetL">Reset this lesson</button>' : ''}
       <button id="exp">Export progress</button>
       <label class="btn">Import progress<input type="file" id="imp" accept=".json,application/json"></label>
       ${L ? '' : '<button id="resetAll">Reset all progress</button>'}
@@ -190,7 +205,7 @@ function renderLesson(L) {
 function progress(L) {
   const st = lessonStatus(L);
   $('xp').innerHTML = `<div><b>${st.done}</b> / ${st.of} missions done</div><div class="bar"><i style="width:${st.done / st.of * 100}%"></i></div>`;
-  const sum = $('sum'); if (sum) sum.innerHTML = report(L).replace(/\n/g, '<br>');
+  const sum = $('sum'); if (sum) sum.innerHTML = summary(L);
   const rc = $('recap');
   if (rc) {
     rc.innerHTML = st.complete
@@ -296,15 +311,10 @@ function onLessonClick(L, e) {
     save(); renderMission(L, i); progress(L);
     return;
   }
-  if (e.target.id === 'copy') copy(report(L));
   if (e.target.id === 'resetL') { delete S.lessons[L.id]; save(); renderLesson(L); }
 }
 
 // ---------- shared tools ----------
-async function copy(t) {
-  try { await navigator.clipboard.writeText(t); msg('Copied. Paste it to Claude.'); }
-  catch (e) { msg('Copy was blocked: select the score text and copy it by hand.'); }
-}
 const msg = t => { const m = $('tmsg'); if (m) m.textContent = t; };
 document.addEventListener('click', e => {
   if (e.target.id === 'rename') { renderWelcome(); return; }
