@@ -256,10 +256,14 @@ function renderHub() {
 
 function shelf() {
   const R = run(), other = MODES.find(x => x !== S.mode), n = Object.keys(run(other).trophies).length;
-  return `<section class="level shelf"><h2>Trophies<span>${MODE_NAME[S.mode]} mode</span></h2>
-    <div class="trophies">${LEVELS.map(lv => { const tr = R.trophies[lv.key];
-      return `<div class="trophy ${tr ? tr.tier : 'none'}${lv.key === ALL ? ' big' : ''}"><span class="medal" aria-hidden="true">${lv.key === ALL ? '★' : lv.key}</span>
-        <b>${lv.name}</b><small>${tr ? trophyText(tr) : 'Not earned yet'}</small></div>`; }).join('')}</div>
+  const have = LEVELS.filter(lv => R.trophies[lv.key]).length;
+  return `<section class="level shelf"><h2>Trophies<span>${MODE_NAME[S.mode]} mode · ${have} of ${LEVELS.length} earned</span></h2>
+    <ul class="trophies">${LEVELS.map(lv => {
+      const tr = R.trophies[lv.key], label = `${lv.name}: ${tr ? trophyText(tr) : 'not earned yet'}`;
+      return `<li class="trophy ${tr ? tr.tier : 'none'}" title="${label}" aria-label="${label}">
+        <span class="medal" aria-hidden="true">${lv.key === ALL ? '★' : lv.key}</span>
+        <small aria-hidden="true">${tr ? `${TIER_NAME[tr.tier]} ${pctOf(tr)}%` : lv.key === ALL ? 'Whole course' : lv.name}</small></li>`;
+    }).join('')}</ul>
     <p class="msg">Finish every lesson in a level to earn its trophy, scored on first tries only: Bronze for finishing, Silver at 80%, Gold at 95%. ${MODE_NAME[other]} mode: ${n} troph${n === 1 ? 'y' : 'ies'}.</p></section>`;
 }
 

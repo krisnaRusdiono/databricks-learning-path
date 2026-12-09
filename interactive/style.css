@@ -103,13 +103,14 @@ button.link{margin-left:.3em;min-height:0;padding:0;border:0;background:none;tex
 .modes button[aria-pressed="true"]{background:var(--ink);color:var(--land)}
 .xp .msg{margin:0 0 10px}
 .flash{margin:10px 0 0;font-weight:700;color:var(--mag)}
-.trophies{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:10px;margin-top:10px}
-.trophy{display:grid;grid-template-columns:auto minmax(0,1fr);column-gap:10px;align-items:center;background:var(--land);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
-.trophy .medal{grid-row:span 2;display:grid;place-items:center;width:44px;height:44px;border-radius:50%;font-weight:800;font-size:13px;background:var(--line);color:var(--muted)}
-.trophy small{color:var(--muted);font-size:13px}
-.trophy.none{opacity:.65}
+.trophies{list-style:none;padding:0;margin:12px 0 8px;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:8px}
+.trophy{display:grid;justify-items:center;gap:6px;text-align:center}
+.trophy .medal{display:grid;place-items:center;width:52px;height:52px;border-radius:50%;font-weight:800;font-size:13px;border:2px solid transparent}
+.trophy small{font-size:13px;line-height:1.25;font-weight:600;color:var(--ink)}
+.trophy.none .medal{border:2px dashed var(--muted);color:var(--muted)}
+.trophy.none small{color:var(--muted);font-weight:400}
 .trophy.gold .medal{background:var(--gold);color:var(--land)}
 .trophy.silver .medal{background:var(--silver);color:var(--land)}
 .trophy.bronze .medal{background:var(--bronze);color:var(--land)}
-.trophy.big{border-width:2px;grid-column:1/-1}
-.trophy.big .medal{font-size:20px}
+.trophy:last-child .medal{font-size:22px}
+@media(max-width:560px){.trophies{grid-template-columns:repeat(4,minmax(0,1fr));row-gap:14px}}
