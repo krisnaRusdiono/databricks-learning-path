@@ -6,6 +6,11 @@
 <title>Databricks Learning Path</title>
 <link href="https://fonts.googleapis.com/css2?family=Overpass:wght@400;600;800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icons/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<meta name="theme-color" content="#bfe3ee" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0d1c24" media="(prefers-color-scheme: dark)">
 </head>
 <body>
 <div id="app"><p class="band">Loading lessons…</p></div>
@@ -46,5 +51,9 @@
 <script src="lessons/capstones-2-3.js"></script>
 <script src="lessons/exam-professional.js"></script>
 <script src="app.js"></script>
+<script>
+// Installable app and offline use. Service workers need http(s), so opening the file directly skips this.
+if ('serviceWorker' in navigator && location.protocol.startsWith('http')) addEventListener('load', () => navigator.serviceWorker.register('sw.js'));
+</script>
 </body>
 </html>

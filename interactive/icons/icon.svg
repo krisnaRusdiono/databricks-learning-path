@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- App icon: sea-blue ground, contour rings, a magenta route climbing to a summit flag.
+       Full-bleed so it also works as a maskable icon; artwork stays inside the central safe zone. -->
+  <rect width="512" height="512" fill="#bfe3ee"/>
+  <g fill="none" stroke="#a8551b" stroke-width="7" opacity=".55">
+    <ellipse cx="256" cy="290" rx="170" ry="120"/>
+    <ellipse cx="262" cy="272" rx="120" ry="84"/>
+    <ellipse cx="270" cy="252" rx="72" ry="50"/>
+  </g>
+  <ellipse cx="276" cy="236" rx="30" ry="20" fill="#fbfbf2" stroke="#a8551b" stroke-width="7"/>
+  <path d="M150 372 L206 330 L190 290 L246 268 L232 236 L276 236" fill="none" stroke="#d6127e" stroke-width="16" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="150" cy="372" r="16" fill="#fbfbf2" stroke="#d6127e" stroke-width="8"/>
+  <path d="M276 236 V150" stroke="#13242e" stroke-width="9" stroke-linecap="round"/>
+  <path d="M280 152 L346 170 L280 190 Z" fill="#d6127e"/>
+</svg>

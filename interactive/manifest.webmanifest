@@ -1,0 +1,17 @@
+{
+  "name": "Databricks Learning Path",
+  "short_name": "DBX Path",
+  "description": "Interactive lessons from SQL basics to Databricks Data Engineer Professional. Works offline once installed.",
+  "id": "./",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#bfe3ee",
+  "theme_color": "#bfe3ee",
+  "icons": [
+    {"src": "icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+    {"src": "icons/icon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}
+  ]
+}
